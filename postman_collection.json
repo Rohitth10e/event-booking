@@ -1,0 +1,291 @@
+{
+  "info": {
+    "name": "Event Booking System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000" },
+    { "key": "organizer_token", "value": "" },
+    { "key": "customer_token", "value": "" },
+    { "key": "event_id", "value": "" },
+    { "key": "booking_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "AUTH",
+      "item": [
+        {
+          "name": "Register Organizer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Organizer\",\n  \"email\": \"alice@org.com\",\n  \"password\": \"password123\",\n  \"role\": \"ORGANIZER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Customer",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bob Customer\",\n  \"email\": \"bob@customer.com\",\n  \"password\": \"password123\",\n  \"role\": \"CUSTOMER\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Organizer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('organizer_token', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@org.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.collectionVariables.set('customer_token', res.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bob@customer.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register Duplicate (409)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Alice Organizer\",\n  \"email\": \"alice@org.com\",\n  \"password\": \"password123\",\n  \"role\": \"ORGANIZER\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "EVENTS",
+      "item": [
+        {
+          "name": "Create Event (Organizer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const id = res.event?.id || res.data?.id;",
+                  "pm.collectionVariables.set('event_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/events",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organizer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tech Summit 2026\",\n  \"description\": \"Annual developer conference\",\n  \"date\": \"2026-12-01T10:00:00Z\",\n  \"totalTickets\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Event (Customer - 403)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/events",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Hack Attempt\",\n  \"date\": \"2026-12-01T10:00:00Z\",\n  \"totalTickets\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "List All Events (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/events"
+          }
+        },
+        {
+          "name": "Get Single Event (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/events/{{event_id}}"
+          }
+        },
+        {
+          "name": "Update Event (Organizer) — triggers 🔔",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/events/{{event_id}}",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organizer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tech Summit 2026 - Updated\",\n  \"totalTickets\": 150\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Event 404",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/events/99999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "BOOKINGS",
+      "item": [
+        {
+          "name": "Book Tickets (Customer) — triggers 📧",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const id = res.data?.id || res.booking?.id;",
+                  "pm.collectionVariables.set('booking_id', id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookings",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{event_id}},\n  \"tickets\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Book Again (Duplicate - 400)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookings",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{event_id}},\n  \"tickets\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Book as Organizer (403)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookings",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{organizer_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": {{event_id}},\n  \"tickets\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "My Bookings (Customer)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/my",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customer_token}}" }
+            ]
+          }
+        },
+        {
+          "name": "Event Bookings (Organizer)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/event/{{event_id}}",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{organizer_token}}" }
+            ]
+          }
+        },
+        {
+          "name": "My Bookings as Organizer (403)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/my",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{organizer_token}}" }
+            ]
+          }
+        },
+        {
+          "name": "No Token (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookings/my"
+          }
+        }
+      ]
+    }
+  ]
+}

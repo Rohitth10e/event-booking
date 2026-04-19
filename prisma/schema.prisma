@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum Role {
+  ORGANIZER
+  CUSTOMER
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(CUSTOMER)
+  bookings  Booking[]
+  events    Event[]
+  createdAt DateTime  @default(now())
+}
+
+model Event {
+  id               Int       @id @default(autoincrement())
+  title            String
+  description      String
+  date             DateTime
+  totalTickets     Int
+  availableTickets Int
+  organizer        User      @relation(fields: [organizerId], references: [id])
+  organizerId      Int
+  bookings         Booking[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model Booking {
+  id             Int      @id @default(autoincrement())
+  customer       User     @relation(fields: [customerId], references: [id])
+  customerId     Int
+  event          Event    @relation(fields: [eventId], references: [id])
+  eventId        Int
+  ticketsBooked  Int
+  createdAt      DateTime @default(now())
+
+  @@unique([customerId, eventId])
+  @@index([eventId])
+}
